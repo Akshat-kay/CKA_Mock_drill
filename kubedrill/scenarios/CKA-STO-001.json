@@ -1,0 +1,88 @@
+{
+  "id": "CKA-STO-001",
+  "title": "Bind the existing volume",
+  "domain": "storage",
+  "difficulty": "intermediate",
+  "minutes": 8,
+  "points": 10,
+  "brief": "In storage, create a replacement-free binding by preparing the existing unbound data-pv to match the data claim. Keep claim unchanged and retain data after release. The simulator models class, size and access-mode matching only.",
+  "resources": [
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolumeClaim",
+      "metadata": {
+        "name": "data",
+        "namespace": "storage"
+      },
+      "spec": {
+        "accessModes": [
+          "ReadWriteOnce"
+        ],
+        "storageClassName": "manual",
+        "resources": {
+          "requests": {
+            "storage": "2Gi"
+          }
+        }
+      },
+      "status": {
+        "phase": "Pending"
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "PersistentVolume",
+      "metadata": {
+        "name": "data-pv",
+        "namespace": ""
+      },
+      "spec": {
+        "capacity": {
+          "storage": "5Gi"
+        },
+        "accessModes": [
+          "ReadWriteOnce"
+        ],
+        "storageClassName": "local-manual",
+        "persistentVolumeReclaimPolicy": "Retain",
+        "hostPath": {
+          "path": "/tmp/kubedrill-data"
+        }
+      },
+      "status": {
+        "phase": "Available"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "label": "PV class matches claim",
+      "points": 5,
+      "resource": "PersistentVolume",
+      "name": "data-pv",
+      "namespace": "",
+      "path": "spec.storageClassName",
+      "equals": "manual"
+    },
+    {
+      "label": "Retain policy preserved",
+      "points": 2,
+      "resource": "PersistentVolume",
+      "name": "data-pv",
+      "namespace": "",
+      "path": "spec.persistentVolumeReclaimPolicy",
+      "equals": "Retain"
+    },
+    {
+      "label": "Claim is Bound in model",
+      "points": 3,
+      "binding": true
+    }
+  ],
+  "solution": [
+    "kubectl patch pv data-pv --type=merge -p '{\"spec\":{\"storageClassName\":\"manual\"}}'",
+    "kubectl get pvc -n storage"
+  ],
+  "hint": "Compare the claim and available PV attributes.",
+  "live": false
+}

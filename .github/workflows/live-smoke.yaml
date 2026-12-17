@@ -1,0 +1,24 @@
+name: Experimental live kind smoke
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      KUBEDRILL_HOME: ${{ runner.temp }}/kubedrill
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check runner tools
+        run: docker info && kind version && kubectl version --client
+      - name: Exercise broken and repaired lab
+        run: python tests/live_smoke.py
+      - name: Clean owned lab
+        if: always()
+        run: |
+          if test -f "$KUBEDRILL_HOME/live.json"; then python -m kubedrill live-cleanup --confirm; fi

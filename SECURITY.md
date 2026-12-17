@@ -1,0 +1,3 @@
+# Security
+
+KubeDrill is a local self-study tool, not a secure examination or multi-tenant execution service. Never use production clusters, employer credentials, or privileged hosts for practice. Review scripts before running. The core simulator does not execute host commands. Live mode requires a dedicated kind cluster; only use the printed kubeconfig/context. If setup fails, inspect the exact named cluster before deleting it. Do not expose local MCP or Ollama to public networks. Do not share kubeconfigs or private practice outputs. Report vulnerabilities privately to the repository maintainer through GitHub private vulnerability reporting if enabled; otherwise request a private channel before sharing details. No security response SLA is promised.

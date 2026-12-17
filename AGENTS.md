@@ -1,0 +1,3 @@
+# Agent instructions for KubeDrill
+
+For CKA practice, follow `skills/kubedrill/SKILL.md`. If running as a developer, read README and CONTRIBUTING. Do not inspect solution or initial fault manifests when acting as an examiner before submission. Prefer local offline CLI. Never pass candidate commands to a host shell as executable code in simulation. Use explicit disposable kind context only with authorization. Do not send practice history to hosted agents without consent. Do not claim an implementation or integration was tested unless evidence exists. Run `python -m unittest discover -s tests -v` before modifying the release. CKA scope only.

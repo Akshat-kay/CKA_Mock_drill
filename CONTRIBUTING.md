@@ -1,0 +1,3 @@
+# Contributing
+
+Use original CKA-aligned scenarios; no dumps, recalled questions, employer configurations, or credentials. Discuss changes before large additions. Run `python -m unittest discover -s tests -v`. Follow the scenario authoring guide, include reference solution tests and negative checks, and document simulator limitations. Never add commands that act against an unspecified Kubernetes context. Live tests require disposable infrastructure and explicit consent. State whether code was generated with AI and review it yourself. Contributions are under Apache-2.0. Be respectful, constructive and evidence-driven in issues and reviews.

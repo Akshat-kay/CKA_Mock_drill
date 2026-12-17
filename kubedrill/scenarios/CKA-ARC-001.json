@@ -1,0 +1,92 @@
+{
+  "id": "CKA-ARC-001",
+  "title": "Repair least-privilege access",
+  "domain": "architecture",
+  "difficulty": "beginner",
+  "minutes": 8,
+  "points": 25,
+  "brief": "In ops, the reporter ServiceAccount must get and list Pods, but must not delete Pods. Repair the existing reader Role; preserve the binding and avoid broad grants. Verify authorization.",
+  "resources": [
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "Role",
+      "metadata": {
+        "name": "reader",
+        "namespace": "ops"
+      },
+      "rules": [
+        {
+          "apiGroups": [
+            ""
+          ],
+          "resources": [
+            "pods"
+          ],
+          "verbs": [
+            "get"
+          ]
+        }
+      ]
+    },
+    {
+      "apiVersion": "rbac.authorization.k8s.io/v1",
+      "kind": "RoleBinding",
+      "metadata": {
+        "name": "reader",
+        "namespace": "ops"
+      },
+      "roleRef": {
+        "apiGroup": "rbac.authorization.k8s.io",
+        "kind": "Role",
+        "name": "reader"
+      },
+      "subjects": [
+        {
+          "kind": "ServiceAccount",
+          "name": "reporter",
+          "namespace": "ops"
+        }
+      ]
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "ServiceAccount",
+      "metadata": {
+        "name": "reporter",
+        "namespace": "ops"
+      }
+    }
+  ],
+  "checks": [
+    {
+      "label": "Reporter can get Pods",
+      "points": 5,
+      "auth": {
+        "verb": "get",
+        "allowed": true
+      }
+    },
+    {
+      "label": "Reporter can list Pods",
+      "points": 10,
+      "auth": {
+        "verb": "list",
+        "allowed": true
+      }
+    },
+    {
+      "label": "Reporter cannot delete Pods",
+      "points": 10,
+      "auth": {
+        "verb": "delete",
+        "allowed": false
+      }
+    }
+  ],
+  "solution": [
+    "kubectl -n ops patch role reader --type=merge -p '{\"rules\":[{\"apiGroups\":[\"\"],\"resources\":[\"pods\"],\"verbs\":[\"get\",\"list\"]}]}'",
+    "kubectl auth can-i list pods --as=system:serviceaccount:ops:reporter -n ops"
+  ],
+  "hint": "Inspect the Role and RoleBinding.",
+  "live": false
+}

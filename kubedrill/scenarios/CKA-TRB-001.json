@@ -1,0 +1,183 @@
+{
+  "id": "CKA-TRB-001",
+  "title": "Recover checkout service",
+  "domain": "troubleshooting",
+  "difficulty": "intermediate",
+  "minutes": 12,
+  "points": 30,
+  "brief": "Checkout returns connection errors. In namespace payments, restore the existing checkout Service on 8080 to both existing HTTP Pods on port 80. Verify from probe using Service DNS. Preserve all Pods and the Service identity.",
+  "resources": [
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "checkout-a",
+        "namespace": "payments",
+        "labels": {
+          "app": "checkout"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "app",
+            "image": "nginx:1.27-alpine",
+            "ports": [
+              {
+                "containerPort": 80
+              }
+            ]
+          }
+        ]
+      },
+      "status": {
+        "phase": "Running",
+        "podIP": "10.244.1.5",
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "checkout-b",
+        "namespace": "payments",
+        "labels": {
+          "app": "checkout"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "app",
+            "image": "nginx:1.27-alpine",
+            "ports": [
+              {
+                "containerPort": 80
+              }
+            ]
+          }
+        ]
+      },
+      "status": {
+        "phase": "Running",
+        "podIP": "10.244.2.6",
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "probe",
+        "namespace": "payments",
+        "labels": {
+          "app": "probe"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "app",
+            "image": "busybox:1.36.1",
+            "command": [
+              "sleep",
+              "36000"
+            ]
+          }
+        ]
+      },
+      "status": {
+        "phase": "Running",
+        "podIP": "10.244.1.7",
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "checkout",
+        "namespace": "payments"
+      },
+      "spec": {
+        "type": "ClusterIP",
+        "clusterIP": "10.96.150.20",
+        "selector": {
+          "app": "old-checkout"
+        },
+        "ports": [
+          {
+            "name": "http",
+            "port": 8080,
+            "targetPort": 8081,
+            "protocol": "TCP"
+          }
+        ]
+      }
+    }
+  ],
+  "checks": [
+    {
+      "label": "Selector matches both Pods",
+      "points": 8,
+      "resource": "Service",
+      "name": "checkout",
+      "namespace": "payments",
+      "path": "spec.selector",
+      "equals": {
+        "app": "checkout"
+      }
+    },
+    {
+      "label": "Backend port correct",
+      "points": 7,
+      "resource": "Service",
+      "name": "checkout",
+      "namespace": "payments",
+      "path": "spec.ports.0.targetPort",
+      "equals": 80
+    },
+    {
+      "label": "Service port preserved",
+      "points": 5,
+      "resource": "Service",
+      "name": "checkout",
+      "namespace": "payments",
+      "path": "spec.ports.0.port",
+      "equals": 8080
+    },
+    {
+      "label": "Successful HTTP verification from probe",
+      "points": 10,
+      "probe": {
+        "namespace": "payments",
+        "source": "probe",
+        "target": "checkout.payments.svc.cluster.local",
+        "port": 8080,
+        "allowed": true
+      }
+    }
+  ],
+  "solution": [
+    "kubectl -n payments patch svc checkout --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/selector/app\",\"value\":\"checkout\"},{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":80}]'",
+    "kubectl -n payments exec probe -- wget -T 5 -O- http://checkout.payments.svc.cluster.local:8080"
+  ],
+  "hint": "Compare backend labels and listening ports with the Service.",
+  "live": true
+}

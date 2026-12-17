@@ -1,0 +1,92 @@
+{
+  "id": "CKA-WRK-001",
+  "title": "Restore worker capacity",
+  "domain": "workloads",
+  "difficulty": "beginner",
+  "minutes": 8,
+  "points": 15,
+  "brief": "In jobs, scale worker to three replicas and set its container CPU request to 200m. Preserve the image and memory request.",
+  "resources": [
+    {
+      "apiVersion": "apps/v1",
+      "kind": "Deployment",
+      "metadata": {
+        "name": "worker",
+        "namespace": "jobs"
+      },
+      "spec": {
+        "replicas": 1,
+        "selector": {
+          "matchLabels": {
+            "app": "worker"
+          }
+        },
+        "template": {
+          "metadata": {
+            "labels": {
+              "app": "worker"
+            }
+          },
+          "spec": {
+            "containers": [
+              {
+                "name": "worker",
+                "image": "nginx:1.27-alpine",
+                "resources": {
+                  "requests": {
+                    "cpu": "100m",
+                    "memory": "64Mi"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "checks": [
+    {
+      "label": "Three desired replicas",
+      "points": 5,
+      "resource": "Deployment",
+      "name": "worker",
+      "namespace": "jobs",
+      "path": "spec.replicas",
+      "equals": 3
+    },
+    {
+      "label": "CPU request",
+      "points": 5,
+      "resource": "Deployment",
+      "name": "worker",
+      "namespace": "jobs",
+      "path": "spec.template.spec.containers.0.resources.requests.cpu",
+      "equals": "200m"
+    },
+    {
+      "label": "Memory request unchanged",
+      "points": 3,
+      "resource": "Deployment",
+      "name": "worker",
+      "namespace": "jobs",
+      "path": "spec.template.spec.containers.0.resources.requests.memory",
+      "equals": "64Mi"
+    },
+    {
+      "label": "Image unchanged",
+      "points": 2,
+      "resource": "Deployment",
+      "name": "worker",
+      "namespace": "jobs",
+      "path": "spec.template.spec.containers.0.image",
+      "equals": "nginx:1.27-alpine"
+    }
+  ],
+  "solution": [
+    "kubectl -n jobs scale deployment worker --replicas=3",
+    "kubectl -n jobs patch deployment worker --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/template/spec/containers/0/resources/requests/cpu\",\"value\":\"200m\"}]'"
+  ],
+  "hint": "Inspect the Deployment template and desired replica count.",
+  "live": false
+}

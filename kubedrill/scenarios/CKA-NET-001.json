@@ -1,0 +1,306 @@
+{
+  "id": "CKA-NET-001",
+  "title": "Restore authorized catalog traffic",
+  "domain": "networking",
+  "difficulty": "advanced",
+  "minutes": 15,
+  "points": 20,
+  "brief": "Only storefront/web-client may reach catalog HTTP on port 80, via Service or direct backend IP. storefront/test-client and sandbox/rogue-client must remain denied. Repair existing Service and ingress policy; do not relabel or recreate Pods. Verify allowed and denied traffic.",
+  "resources": [
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "web-client",
+        "namespace": "storefront",
+        "labels": {
+          "role": "web"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "app",
+            "image": "busybox:1.36.1",
+            "command": [
+              "sleep",
+              "36000"
+            ]
+          }
+        ]
+      },
+      "status": {
+        "phase": "Running",
+        "podIP": "10.244.1.10",
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "test-client",
+        "namespace": "storefront",
+        "labels": {
+          "role": "test"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "app",
+            "image": "busybox:1.36.1",
+            "command": [
+              "sleep",
+              "36000"
+            ]
+          }
+        ]
+      },
+      "status": {
+        "phase": "Running",
+        "podIP": "10.244.1.11",
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "rogue-client",
+        "namespace": "sandbox",
+        "labels": {
+          "role": "web"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "app",
+            "image": "busybox:1.36.1",
+            "command": [
+              "sleep",
+              "36000"
+            ]
+          }
+        ]
+      },
+      "status": {
+        "phase": "Running",
+        "podIP": "10.244.2.10",
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "catalog-a",
+        "namespace": "catalog",
+        "labels": {
+          "app": "catalog"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "app",
+            "image": "nginx:1.27-alpine",
+            "ports": [
+              {
+                "containerPort": 80
+              }
+            ]
+          }
+        ]
+      },
+      "status": {
+        "phase": "Running",
+        "podIP": "10.244.2.20",
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Pod",
+      "metadata": {
+        "name": "catalog-b",
+        "namespace": "catalog",
+        "labels": {
+          "app": "catalog"
+        }
+      },
+      "spec": {
+        "containers": [
+          {
+            "name": "app",
+            "image": "nginx:1.27-alpine",
+            "ports": [
+              {
+                "containerPort": 80
+              }
+            ]
+          }
+        ]
+      },
+      "status": {
+        "phase": "Running",
+        "podIP": "10.244.1.20",
+        "conditions": [
+          {
+            "type": "Ready",
+            "status": "True"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "v1",
+      "kind": "Service",
+      "metadata": {
+        "name": "catalog-api",
+        "namespace": "catalog"
+      },
+      "spec": {
+        "type": "ClusterIP",
+        "clusterIP": "10.96.150.20",
+        "selector": {
+          "app": "catalog"
+        },
+        "ports": [
+          {
+            "name": "http",
+            "port": 80,
+            "targetPort": 9090,
+            "protocol": "TCP"
+          }
+        ]
+      }
+    },
+    {
+      "apiVersion": "networking.k8s.io/v1",
+      "kind": "NetworkPolicy",
+      "metadata": {
+        "name": "catalog-ingress",
+        "namespace": "catalog"
+      },
+      "spec": {
+        "podSelector": {
+          "matchLabels": {
+            "app": "catalog"
+          }
+        },
+        "policyTypes": [
+          "Ingress"
+        ],
+        "ingress": [
+          {
+            "from": [
+              {
+                "namespaceSelector": {
+                  "matchLabels": {
+                    "kubernetes.io/metadata.name": "storefront"
+                  }
+                },
+                "podSelector": {
+                  "matchLabels": {
+                    "role": "old"
+                  }
+                }
+              }
+            ],
+            "ports": [
+              {
+                "protocol": "TCP",
+                "port": 80
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "checks": [
+    {
+      "label": "Service backend port",
+      "points": 5,
+      "resource": "Service",
+      "name": "catalog-api",
+      "namespace": "catalog",
+      "path": "spec.ports.0.targetPort",
+      "equals": 80
+    },
+    {
+      "label": "web-client HTTP allowed",
+      "points": 5,
+      "probe": {
+        "namespace": "storefront",
+        "source": "web-client",
+        "target": "catalog-api.catalog.svc.cluster.local",
+        "port": 80,
+        "allowed": true
+      },
+      "direct": [
+        "10.244.2.20",
+        "10.244.1.20"
+      ]
+    },
+    {
+      "label": "test-client HTTP denied",
+      "points": 5,
+      "probe": {
+        "namespace": "storefront",
+        "source": "test-client",
+        "target": "catalog-api.catalog.svc.cluster.local",
+        "port": 80,
+        "allowed": false
+      },
+      "direct": [
+        "10.244.2.20",
+        "10.244.1.20"
+      ]
+    },
+    {
+      "label": "rogue-client HTTP denied",
+      "points": 5,
+      "probe": {
+        "namespace": "sandbox",
+        "source": "rogue-client",
+        "target": "catalog-api.catalog.svc.cluster.local",
+        "port": 80,
+        "allowed": false
+      },
+      "direct": [
+        "10.244.2.20",
+        "10.244.1.20"
+      ]
+    }
+  ],
+  "solution": [
+    "kubectl -n catalog patch svc catalog-api --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ports/0/targetPort\",\"value\":80}]'",
+    "kubectl -n catalog patch networkpolicy catalog-ingress --type=json -p '[{\"op\":\"replace\",\"path\":\"/spec/ingress/0/from/0/podSelector/matchLabels/role\",\"value\":\"web\"}]'",
+    "Test all three clients against Service DNS and both Pod IPs using wget or curl."
+  ],
+  "hint": "Check the Service and the existing ingress policy separately.",
+  "live": false
+}
