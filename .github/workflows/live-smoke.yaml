@@ -7,8 +7,6 @@ jobs:
   live:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      KUBEDRILL_HOME: ${{ runner.temp }}/kubedrill
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -17,8 +15,12 @@ jobs:
       - name: Check runner tools
         run: docker info && kind version && kubectl version --client
       - name: Exercise broken and repaired lab
+        env:
+          KUBEDRILL_HOME: ${{ runner.temp }}/kubedrill
         run: python tests/live_smoke.py
       - name: Clean owned lab
         if: always()
+        env:
+          KUBEDRILL_HOME: ${{ runner.temp }}/kubedrill
         run: |
           if test -f "$KUBEDRILL_HOME/live.json"; then python -m kubedrill live-cleanup --confirm; fi

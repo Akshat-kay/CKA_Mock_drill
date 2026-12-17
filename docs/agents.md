@@ -1,6 +1,6 @@
 # Agent integration guide
 
-No AI account is needed for core practice. The skill is a plain folder following the [Agent Skills specification](https://agentskills.io/specification). Each host has its own discovery and tool permissions. The safest universal route: open the repo in an agent and ask it to read `AGENTS.md` and `skills/kubedrill/SKILL.md`. For a chat-only/free agent, paste SKILL.md and curriculum.md as instructions; run CLI commands in your own terminal, then paste outputs if desired. Native skill installation and MCP availability are not guaranteed on free tiers.
+No AI account is needed for core practice. The skill is a plain folder following the [Agent Skills specification](https://agentskills.io/specification). Each host has its own discovery and tool permissions. For a repository-aware agent, load `AGENTS.md` and `skills/kubedrill/SKILL.md`. For a chat-only/free agent, paste SKILL.md and curriculum.md as instructions; run CLI commands in your own terminal, then paste outputs if desired. Native skill installation and MCP availability are not guaranteed on free tiers.
 
 | Agent | Integration route (not end-to-end tested) |
 |---|---|
@@ -12,7 +12,7 @@ No AI account is needed for core practice. The skill is a plain folder following
 | ChatGPT | Paste instructions; if eligible, upload skill ZIP. No CLI execution implied. |
 | Ollama/local LLM | Use local model as optional mentor, or supply skill prompt to your local agent. |
 
-Avoid hardcoding host-specific installation paths; check host docs for installed version. For local Ollama, install and download a compatible model first; configure local-only mode following https://docs.ollama.com/faq . Run `python -m kubedrill mentor --model MODEL 'Explain why endpoints can exist while HTTP fails'`. The adapter uses only 127.0.0.1:11434, bypasses proxies and refuses redirects. The server itself must be configured local-only; no claim that a cloud model tag runs offline. Core commands remain fully functional without Ollama. First model/image downloads are not offline.
+Installation locations depend on the host and installed version. For local Ollama, install and download a compatible model first; configure local-only mode following https://docs.ollama.com/faq . Run `python -m kubedrill mentor --model MODEL 'Explain why endpoints can exist while HTTP fails'`. The adapter uses only 127.0.0.1:11434, bypasses proxies and refuses redirects. The server itself must be configured local-only; no claim that a cloud model tag runs offline. Core commands remain fully functional without Ollama. First model/image downloads are not offline.
 
 ## MCP (experimental)
 

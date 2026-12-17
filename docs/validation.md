@@ -1,16 +1,30 @@
-# Validation record for v0.1.0 preview
+# Validation
 
-Authoring environment: Python 3.13.5, Linux. Results are local development results, not GitHub Actions results.
+## v0.1.0 preview
+
+Core validation results for commit [de47168](https://github.com/Akshat-kay/CKA_Mock_drill/commit/de47168b3312092a5b8fd52ef23452e615f881b0):
 
 | Check | Result |
 |---|---|
-| `python -m unittest discover -s tests -v` | 13 tests passed (including all five reference solutions, stale verification, policy denial, persistence, mock sequence, dashboard and MCP stdio) |
-| Build wheel with `pip wheel . --no-build-isolation --no-deps` | Passed |
-| Install wheel in fresh venv using `pip install --no-index` | Passed |
-| Run installed CLI outside source directory | Passed |
-| Interactive checkout scenario: repair, verify HTTP, submit | 30/30 simulated points |
-| Generate local HTML dashboard | Passed |
-| Live safety preconditions | Unit tests passed |
-| Actual kind runtime / GitHub Actions / native agent discovery / Ollama inference | Not run; Docker, kind, kubectl, Ollama and client hosts unavailable in authoring environment |
+| Windows, Python 3.13.7 | 13/13 tests passed |
+| Linux, Python 3.13.5 (development) | 13/13 tests passed |
+| GitHub Actions, Python 3.10 | Passed: unit tests, package installation, CLI smoke |
+| GitHub Actions, Python 3.12 | Passed: unit tests, package installation, CLI smoke |
+| GitHub Actions, Python 3.13 | Passed: unit tests, package installation, CLI smoke |
+| Wheel build and installation in a fresh environment | Passed in development |
+| Simulated Service recovery and dashboard generation | Passed in development |
+| Live kind integration | Pending; initial workflow failed before jobs were recorded |
+| Native agent compatibility and Ollama inference | Pending |
 
-Reproduce core validation with `make test` or the unittest command above. The manual `.github/workflows/live-smoke.yaml` checks actual broken and repaired states and removes the owned lab; runner prerequisites must exist. It has not yet run. CI workflows are configurations, not successful run claims. Simulated results never imply live Kubernetes execution. No public repository has been published.
+[Core CI results](https://github.com/Akshat-kay/CKA_Mock_drill/actions/runs/49984912793) · [Initial live workflow result](https://github.com/Akshat-kay/CKA_Mock_drill/actions/runs/49984906423)
+
+## Reproduce validation
+
+```sh
+python -m unittest discover -s tests -v
+python -m kubedrill list
+```
+
+The unit suite includes reference solutions across the five domains, partial-credit and negative cases, persistence, stale connectivity evidence, mock progression, MCP stdio and live-lab safety preconditions. Some tests deliberately produce incomplete scores and rejected commands; the final unittest summary determines success.
+
+The live smoke workflow is manually triggered and requires Docker, kind and kubectl. Simulator results do not establish live Kubernetes behavior. This release is a preview, not comprehensive exam coverage.
