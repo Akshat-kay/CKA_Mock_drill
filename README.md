@@ -1,111 +1,121 @@
 # KubeDrill
 
-**Practise Kubernetes. Break things safely. Learn to fix them.**
+[![Core tests](https://github.com/Akshat-kay/CKA_Mock_drill/actions/workflows/ci.yaml/badge.svg)](https://github.com/Akshat-kay/CKA_Mock_drill/actions/workflows/ci.yaml)
 
-KubeDrill is a local-first, independent practice assistant for the Certified Kubernetes Administrator (CKA) exam. It combines a deterministic offline practice terminal, original scenario-as-code exercises, partial-credit assessment, and an optional portable AI mentor. You do not need ChatGPT Plus, an AI account, an API key, or a GPU to use the core.
+**Offline Kubernetes troubleshooting practice for CKA candidates.**
 
-> **v0.1.0 preview:** Five curated simulated drills, one experimental live kind lab, and a small read-only MCP interface. No affiliation with CNCF or the Linux Foundation. No exam dumps or actual exam questions. This is a supplementary trainer, not a complete CKA curriculum or a pass guarantee.
+KubeDrill is an open-source, local-first practice tool for the Certified Kubernetes Administrator (CKA) exam. It provides interactive terminal exercises, persistent simulated cluster state, rule-based assessment and local progress tracking.
 
-## Quick start (free, offline, no pip install)
+The core requires only Python. No Kubernetes cluster, container runtime, AI account, API key, subscription or GPU is needed to practise in simulation mode.
 
-Requires Python 3.10+ and a copy of this repository. Open a terminal at the repository root:
+## Quick start
+
+Prerequisite: Python 3.10 or later. Git is needed to clone the repository; downloading the source ZIP is an alternative.
 
 ```sh
+git clone https://github.com/Akshat-kay/CKA_Mock_drill.git
+cd CKA_Mock_drill
 python -m kubedrill list
 python -m kubedrill start CKA-TRB-001
 python -m kubedrill shell
 ```
 
-Inside the simulated prompt, enter actual-looking kubectl commands. For example:
+On Windows, `py -3` can be used in place of `python`. No package installation is required when running from source.
+
+The `kubedrill>` prompt accepts a supported subset of kubectl commands, for example:
 
 ```text
 kubedrill> kubectl get pods,svc -A --show-labels
 kubedrill> kubectl -n payments describe svc checkout
+kubedrill> kubectl -n payments get endpointslice
 kubedrill> kubectl -n payments exec probe -- wget -T 5 -O- http://checkout.payments.svc.cluster.local:8080
 ```
 
-Investigate, patch, verify, then type `submit`. The simulator is intentionally bounded; it is not a shell or Kubernetes implementation. It cannot reach any real cluster. `describe` returns structured JSON rather than kubectl's exact formatting; `-o yaml` returns JSON (valid YAML 1.2). Shell operators, pipelines, `edit`, arbitrary apply, SSH, and node-level commands are not modeled. Unsupported commands are rejected, not fabricated. See [supported syntax](docs/usage.md).
+The exercise starts in a deliberately broken state. Inspect the resources, apply a fix and verify the result. Enter `submit` to receive a criterion-by-criterion score. Enter `hint` for assistance or `exit` to resume later.
 
 ```sh
-python -m kubedrill solution         # after submission
+python -m kubedrill solution
 python -m kubedrill progress
 python -m kubedrill recommend
 python -m kubedrill dashboard --output progress.html
 ```
 
-Open `progress.html` in a browser. The dashboard is a static local HTML report, with no backend or network dependencies. The default state folder is `~/.kubedrill`; set `KUBEDRILL_HOME` to isolate users or sessions. State files are plain JSON, single-user, single-process oriented, not a tamper-proof examination system. Do not commit them.
+Solutions are available after submission. The dashboard opens locally in a browser. Session data is stored in `~/.kubedrill`; the `KUBEDRILL_HOME` environment variable overrides this location.
 
-Optional installation (may require build dependencies on first install): `python -m pip install .`. Running directly from source is the zero-dependency path. On Windows, use `py -3 -m kubedrill` if `python` is not available. Live labs are intended for Linux/macOS or WSL2 with Docker.
+Optional package installation: `python -m pip install .` (build dependencies may require downloads).
 
-## What can I practise?
+## Scenario catalog
 
-| ID | Domain | Difficulty | Minutes | Practice points | Backend |
-|---|---|---|---:|---:|---|
-| CKA-TRB-001 | Troubleshooting | Intermediate | 12 | 30 | Simulated; live experimental |
-| CKA-ARC-001 | Architecture / RBAC | Beginner | 8 | 25 | Simulated |
-| CKA-NET-001 | Services & networking | Advanced | 15 | 20 | Simulated |
-| CKA-WRK-001 | Workloads & scheduling | Beginner | 8 | 15 | Simulated |
-| CKA-STO-001 | Storage | Intermediate | 8 | 10 | Simulated |
+| ID | Topic | Difficulty | Suggested minutes | Points |
+|---|---|---|---:|---:|
+| CKA-TRB-001 | Service recovery | Intermediate | 12 | 30 |
+| CKA-ARC-001 | RBAC and least privilege | Beginner | 8 | 25 |
+| CKA-NET-001 | Cross-namespace NetworkPolicy | Advanced | 15 | 20 |
+| CKA-WRK-001 | Scaling and resource requests | Beginner | 8 | 15 |
+| CKA-STO-001 | Persistent volume binding | Intermediate | 8 | 10 |
 
-The point split follows the published [CKA curriculum](https://github.com/cncf/curriculum/tree/main/cka) (30/25/20/15/10). These five drills sample the domains; they do not cover every objective. Check the [official CKA page](https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/) before your exam. KubeDrill does not assume an exam Kubernetes minor version.
+The initial catalog samples all five [CKA curriculum domains](https://github.com/cncf/curriculum/tree/main/cka). These are original exercises, not official or recalled examination questions. This preview does not cover every exam competency.
 
-### Mini mock and incident practice
+## Practice modes
+
+- **Individual drills:** inspect and repair simulated resources; receive partial credit for completed requirements.
+- **Mini mock:** five tasks, 51 suggested minutes, 100 practice points.
+- **Incident practice:** `start CKA-NET-001 --incident` adds incident-response framing.
+- **Progress:** local attempt history, domain recommendations and a static HTML dashboard.
 
 ```sh
-python -m kubedrill mock             # 5 tasks, 51 suggested minutes, 100 points
-python -m kubedrill shell            # complete one task and submit
-python -m kubedrill mock-next        # repeat shell + mock-next until complete
+python -m kubedrill mock
+python -m kubedrill shell
+# Enter submit inside the shell, then advance:
+python -m kubedrill mock-next
+# Repeat shell and mock-next until the sequence is complete.
 python -m kubedrill mock-results
 ```
 
-The mini mock is a practice sequence, not a full 120-minute simulation. It records elapsed time but does not enforce a countdown, and feedback is available after each task. `start CKA-NET-001 --incident` adds an incident-response framing to the same drill; it is not a separate incident engine. `recommend` chooses an unattempted or weakest domain using local scores; it does not yet generate new executable drills.
+Elapsed time is recorded, not enforced. Feedback is available between mock tasks.
 
-## Real Kubernetes (optional, experimental)
+## Simulation and assessment
 
-Install [Docker](https://docs.docker.com/get-docker/), [kind](https://kind.sigs.k8s.io/docs/user/quick-start/) and [kubectl](https://kubernetes.io/docs/tasks/tools/). Use a disposable lab on a personal machine, never on employer infrastructure. Initial image downloads require network access; afterwards availability depends on local image caches. Docker Engine is free/open source; Docker Desktop licensing can vary by organization.
+The simulator models a limited set of Kubernetes resources and connectivity behavior. It does not run a real cluster or execute host shell commands. Scoring is deterministic: predefined checks evaluate the resulting state and required connectivity evidence. Mutations invalidate earlier connectivity evidence.
+
+The supported command subset includes resource inspection, JSON and merge patches, scaling, modeled RBAC checks and HTTP/DNS tests. Output differs from actual kubectl in some cases; pipelines, arbitrary YAML application, interactive container shells, SSH and node-level tasks are not supported. See [supported commands and limitations](docs/usage.md).
+
+## Optional integrations
+
+### Disposable Kubernetes lab (experimental)
+
+A real-cluster variant of CKA-TRB-001 is available for development and testing. Requirements: Docker, kind and kubectl on Linux, macOS or WSL2. First-time image downloads require network access.
 
 ```sh
 python -m kubedrill live-start CKA-TRB-001 --confirm-disposable
-# Copy the explicit kubeconfig/context prefix printed by live-start.
-# Troubleshoot using real kubectl with that prefix; never use current-context.
 python -m kubedrill live-grade
 python -m kubedrill live-cleanup --confirm
 ```
 
-The live runner generates an isolated kind cluster and kubeconfig; it does not import the default kubeconfig. Grading uses actual Service configuration, ready EndpointSlices, resource identities, and HTTP via the probe Pod. Live grading runs its own probe; unlike simulation, it cannot prove the learner personally ran the test. The live runner has not been executed in the authoring environment; see [validation](docs/validation.md). NetworkPolicy and kubeadm labs need separate validated environments and are not enabled for live mode. No pinned kind node image yet; kind uses its installed default. The workload image tags are fixed, but not digest-pinned.
+Candidate commands must use the dedicated kubeconfig and context printed at setup. The live grader checks actual resource identities, ready endpoints and an HTTP probe. Live integration validation is pending; see [test status](docs/validation.md). NetworkPolicy and node-level exercises are not supported in live mode.
 
-## Bring your own AI (optional)
+### AI agents and local models
 
-The [portable Agent Skill](skills/kubedrill/SKILL.md) works as a structured instruction package. An agent can act as an examiner or mentor, generate original conceptual scenarios and review evidence; generated exercises are not deterministic executable drills unless contributed and tested. The local CLI remains the source of truth for curated drills. Copy the skill folder to a compatible host's skill directory or ask your agent to read `skills/kubedrill/SKILL.md` and `AGENTS.md`. Native skill discovery differs by client; see [integration guide](docs/agents.md).
+The optional [Agent Skill](skills/kubedrill/SKILL.md) provides examiner and mentor instructions for compatible agents. Chat-only agents can use the same instructions while candidates run the CLI locally. Native client support depends on the agent and has not been verified across all hosts.
 
-- Codex, Claude Code, GitHub Copilot, Cursor, Gemini CLI: intended skill/manual-instructions compatibility, not end-to-end tested.
-- ChatGPT free or any chat agent: paste the skill instructions when native skill upload is unavailable; CLI runs independently on your machine. Do not assume free plans provide shell execution or MCP.
-- Ollama: optional local-only mentor endpoint. Install Ollama, download a suitable model, disable cloud features in Ollama, then run `python -m kubedrill mentor --model YOUR_LOCAL_MODEL 'Explain Service targetPort'`. No API keys required. Local model availability and hardware are the user's responsibility.
-- MCP: `python -m kubedrill mcp` starts an experimental read-only legacy stdio server exposing scenario metadata, briefs, and local progress. No arbitrary execution tools. The protocol adapter has basic local tests, not host interoperability certification.
+An optional local Ollama mentor is available:
 
-## Architecture
-
-```mermaid
-flowchart TD
-    U[Candidate] --> CLI[Local Python CLI]
-    A[Optional AI agent] --> SK[Portable SKILL.md]
-    SK --> CLI
-    A --> MCP[Read-only MCP adapter]
-    MCP --> S[Scenario catalog / progress]
-    CLI --> E[Deterministic simulation]
-    CLI --> L[Isolated kind runner]
-    E --> G[Assessment]
-    L --> G
-    G --> S
-    S --> D[Static HTML dashboard]
+```sh
+python -m kubedrill mentor --model YOUR_LOCAL_MODEL "Explain Service targetPort"
 ```
 
-No model controls the grader. Curated scenario initial state and assessment rules live in JSON, with regression tests for reference solutions and failure cases. The optional mentor does not receive session state, logs, or scores automatically. See [architecture](docs/architecture.md), [authoring](docs/scenario-authoring.md), and [roadmap](docs/roadmap.md).
+This requires a locally installed model and a local-only Ollama configuration. An experimental read-only MCP stdio adapter exposes drill metadata, briefs and progress. Further details: [agent integrations](docs/agents.md).
 
-## Contribute
+## Development
 
-Run `python -m unittest discover -s tests -v`. Add an original CKA-aligned scenario and deterministic assessment checks; read [CONTRIBUTING.md](CONTRIBUTING.md). The initial loader supports only the existing modeled resources and evaluator types; adding a new failure mechanism may require extending the engine and tests. Never submit actual exam material, employer data, secrets, or destructive production commands.
+```sh
+python -m unittest discover -s tests -v
+```
 
-Apache-2.0. See [LICENSE](LICENSE) and [SECURITY.md](SECURITY.md). This project was developed with AI assistance; maintainers are responsible for reviewing and testing changes before release.
+Core CI runs the test suite, package installation and CLI smoke test on Python 3.10, 3.12 and 3.13. See [validation](docs/validation.md), [architecture](docs/architecture.md), [scenario authoring](docs/scenario-authoring.md) and [roadmap](docs/roadmap.md).
 
-Private release preparation: [GitHub handoff checklist](docs/publishing.md).
+Original CKA-aligned scenarios, simulator improvements and bug reports are welcome. See [contribution guidelines](CONTRIBUTING.md) and [security](SECURITY.md).
+
+## License
+
+[Apache-2.0](LICENSE). Developed with AI assistance. Independent project; not affiliated with CNCF or the Linux Foundation. KubeDrill is supplementary preparation and does not guarantee exam results.

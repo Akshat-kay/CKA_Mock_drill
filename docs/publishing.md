@@ -1,14 +1,12 @@
-# Private GitHub handoff
+# Release process
 
-Extract the source archive and open its `kubedrill` directory. Review the source, run tests, and verify naming collisions before choosing a public repository name. Create a **private**, empty GitHub repository manually. Do not add a second README or license on GitHub; both are provided here.
+KubeDrill follows a lightweight release workflow for maintaining a reliable local-first practice tool.
 
-```sh
-git init -b main
-git add .
-git diff --cached --stat
-git commit -m "Initial KubeDrill local-first CKA practice preview"
-git remote add origin https://github.com/YOUR_USERNAME/YOUR_PRIVATE_REPO.git
-git push -u origin main
-```
+1. Run the core unit suite and CLI smoke test from a clean source checkout.
+2. Review the changed scenarios, reference solutions and grading criteria.
+3. Confirm the Core tests workflow passes on all supported Python versions.
+4. Run the optional live smoke workflow before claiming support for real-cluster features.
+5. Update the changelog, validation record, known limitations and version metadata.
+6. Publish a versioned release after review, with source and package artifacts if available.
 
-Configure your own Git identity first. Run GitHub Actions and the manual live smoke workflow. Review actual results and known limitations before switching visibility or tagging a release. Do not include test state, kubeconfigs, credentials or employer details. `v0.1.0` is a preview, not a full exam platform. The repository was generated with AI assistance; review and understand the implementation before claiming individual contributions in a portfolio.
+Release artifacts must exclude local practice history, kubeconfigs, credentials and environment files. Experimental integrations should remain clearly labeled until end-to-end validation is complete.
